@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥊 拳击馆管理系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav id="sidebar">
+  <div class="logo">
+    <span class="logo-icon">🥊</span>
+    <span class="logo-text">拳击馆</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#students" class="nav-link active" data-page="students">
+      <span class="nav-icon">👤</span>学员档案</a></li>
+    <li><a href="#trainings" class="nav-link" data-page="trainings">
+      <span class="nav-icon">🏋</span>训练记录</a></li>
+    <li><a href="#weights" class="nav-link" data-page="weights">
+      <span class="nav-icon">⚖</span>体重追踪</a></li>
+  </ul>
+  <div class="nav-footer">
+    <div class="version">v1.0</div>
+  </div>
+</nav>
+
+<main id="main-content">
+  <!-- 学员档案页 -->
+  <section id="page-students" class="page active">
+    <div class="page-header">
+      <h1>学员档案</h1>
+      <button class="btn btn-primary" onclick="openStudentModal()">+ 新增学员</button>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-label">级别筛选：</span>
+      <div class="filter-tags" id="weight-class-filters">
+        <button class="filter-tag active" data-wc="">全部</button>
+        <button class="filter-tag" data-wc="蝇量级">蝇量级</button>
+        <button class="filter-tag" data-wc="羽量级">羽量级</button>
+        <button class="filter-tag" data-wc="轻量级">轻量级</button>
+        <button class="filter-tag" data-wc="中量级">中量级</button>
+        <button class="filter-tag" data-wc="重量级">重量级</button>
+      </div>
+    </div>
+    <div id="students-grid" class="cards-grid"></div>
+  </section>
+
+  <!-- 训练记录页 -->
+  <section id="page-trainings" class="page">
+    <div class="page-header">
+      <h1>训练记录</h1>
+      <div class="header-actions">
+        <input type="month" id="training-month-filter" class="input-month" onchange="loadTrainings()">
+        <button class="btn btn-primary" onclick="openTrainingModal()">+ 新增训练</button>
+      </div>
+    </div>
+    <div class="stats-section" id="training-stats-section">
+      <h2 class="section-title">本月训练统计</h2>
+      <div class="stats-container">
+        <div class="chart-wrapper">
+          <canvas id="stats-chart" width="500" height="280"></canvas>
+        </div>
+        <div id="stats-summary" class="stats-summary"></div>
+      </div>
+    </div>
+    <div id="trainings-list" class="table-container"></div>
+  </section>
+
+  <!-- 体重追踪页 -->
+  <section id="page-weights" class="page">
+    <div class="page-header">
+      <h1>体重追踪</h1>
+      <button class="btn btn-primary" onclick="openWeightModal()">+ 记录称重</button>
+    </div>
+    <div class="weight-filter">
+      <label>选择学员：</label>
+      <select id="weight-student-select" class="select-input" onchange="loadWeightData()">
+        <option value="">-- 请选择 --</option>
+      </select>
+    </div>
+    <div class="weight-content">
+      <div class="chart-wrapper chart-large">
+        <canvas id="weight-chart" width="700" height="350"></canvas>
+      </div>
+      <div id="weight-records-list" class="timeline-container"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 学员弹窗 -->
+<div id="student-modal" class="modal-overlay" onclick="closeModalOnOverlay(event,'student-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="student-modal-title">新增学员</h2>
+      <button class="modal-close" onclick="closeModal('student-modal')">&times;</button>
+    </div>
+    <form id="student-form" onsubmit="saveStudent(event)">
+      <input type="hidden" id="student-id">
+      <div class="form-group">
+        <label>昵称</label>
+        <input type="text" id="student-nickname" class="form-input" required placeholder="学员昵称">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>体重 (kg)</label>
+          <input type="number" id="student-weight" class="form-input" required min="30" max="200" placeholder="整数">
+        </div>
+        <div class="form-group">
+          <label>年龄</label>
+          <input type="number" id="student-age" class="form-input" required min="5" max="100" placeholder="整数">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>体重级别</label>
+        <div id="student-weight-class-preview" class="wc-preview">—</div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('student-modal')">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 训练弹窗 -->
+<div id="training-modal" class="modal-overlay" onclick="closeModalOnOverlay(event,'training-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>新增训练记录</h2>
+      <button class="modal-close" onclick="closeModal('training-modal')">&times;</button>
+    </div>
+    <form id="training-form" onsubmit="saveTraining(event)">
+      <div class="form-group">
+        <label>学员</label>
+        <select id="training-student" class="form-input" required></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="training-date" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label>训练类型</label>
+          <select id="training-type" class="form-input" required>
+            <option value="体能">体能</option>
+            <option value="技术">技术</option>
+            <option value="对练">对练</option>
+            <option value="沙包">沙包</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>时长 (分钟)</label>
+        <input type="number" id="training-duration" class="form-input" required min="1" max="480" placeholder="训练时长">
+      </div>
+      <div class="form-group">
+        <label>教练点评</label>
+        <textarea id="training-comment" class="form-input form-textarea" rows="3" placeholder="训练表现点评..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('training-modal')">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 称重弹窗 -->
+<div id="weight-modal" class="modal-overlay" onclick="closeModalOnOverlay(event,'weight-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>记录称重</h2>
+      <button class="modal-close" onclick="closeModal('weight-modal')">&times;</button>
+    </div>
+    <form id="weight-form" onsubmit="saveWeight(event)">
+      <div class="form-group">
+        <label>学员</label>
+        <select id="weight-student" class="form-input" required></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>体重 (kg)</label>
+          <input type="number" id="weight-value" class="form-input" required min="30" max="200" placeholder="整数">
+        </div>
+        <div class="form-group">
+          <label>日期</label>
+          <input type="date" id="weight-date" class="form-input" required>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('weight-modal')">取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
